@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práctica de Física: Momento Lineal</title>
+    <!-- Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX para renderizar LaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-n8MVd4RsNIU0KOV3CQDEZwgMAFdscFADSQLiCasiAcA5dAyMI3YtnRU9OFEdUT4z" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctMQanyES51" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" xintegrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* dark slate */
+            color: #d1d5db; /* light gray */
+        }
+        .quiz-panel {
+            background-color: #2b3543; /* slightly lighter dark */
+            border: 1px solid #4b5563; /* slate-600 */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+        .option-btn {
+            background-color: #374151; /* slate-700 */
+            border-color: #4b5563; /* slate-600 */
+            transition: all 0.2s ease-in-out;
+            color: #d1d5db;
+        }
+        .option-btn:not(:disabled):hover {
+            border-color: #06b6d4; /* cyan-500 */
+            background-color: #1a273b; /* darker bg */
+            color: #06b6d4; /* cyan-500 */
+        }
+        .option-btn.correct {
+            background-color: #14532d; /* green-900 */
+            color: #d1d5db;
+            border-color: #22c55e; /* green-500 */
+        }
+        .option-btn.incorrect {
+            background-color: #7f1d1d; /* red-900 */
+            color: #d1d5db;
+            border-color: #ef4444; /* red-500 */
+        }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+        .primary-btn {
+            background-color: #06b6d4; /* cyan-500 */
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .primary-btn:hover { background-color: #0891b2; /* cyan-600 */ }
+        .feedback-list li::before {
+            content: '✓';
+            color: #06b6d4; /* cyan-500 */
+            font-weight: bold;
+            margin-right: 0.75rem;
+        }
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        .fade-out { animation: fadeOut 0.5s ease-in-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="quiz-container" class="w-full max-w-3xl quiz-panel p-6 sm:p-8 rounded-lg shadow-2xl transition-opacity duration-500 my-8">
+
+        <div id="start-screen" class="text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-200 tracking-tight">Práctica de Física 🚀</h1>
+            <p class="text-lg text-gray-400 mt-2 mb-6">Módulo: Momento Lineal</p>
+            <p class="text-gray-300 mb-8 text-left">¡Hola! Resuelve los siguientes problemas. Selecciona la respuesta correcta para ver la solución detallada y continuar.</p>
+            <button id="start-btn" class="primary-btn w-full font-bold py-3 px-6 rounded-lg text-lg">Comenzar Práctica</button>
+        </div>
+
+        <div id="question-screen" class="hidden">
+            <div class="w-full bg-gray-600 h-2 rounded-full mb-4">
+                <div id="progress-bar" class="bg-cyan-500 h-full rounded-full" style="width: 0%; transition: width 0.5s ease-in-out;"></div>
+            </div>
+            <div id="question-content" class="transition-opacity duration-500">
+                <p class="text-sm font-semibold text-cyan-400" id="question-counter"></p>
+                <h2 class="text-xl sm:text-2xl text-gray-200 mt-2 font-semibold" id="question-text"></h2>
+
+                <div id="hint-container" class="my-4">
+                     <button id="hint-btn" class="w-full text-sm border border-gray-600 text-gray-400 py-2 rounded-md hover:bg-gray-700 transition">💡 Mostrar Pista</button>
+                </div>
+                <div id="hint-text" class="hidden mt-2 p-3 bg-gray-700 rounded-md border border-gray-600 text-gray-300 text-sm"></div>
+
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6"></div>
+
+                <div id="feedback-container" class="hidden p-4 rounded-lg mt-4 text-sm border-l-4">
+                    <p class="font-bold text-lg mb-3 flex items-center" id="feedback-title"></p>
+                    <p class="font-bold text-gray-300 mb-2 text-base">Solución Detallada:</p>
+                    <ul class="feedback-list space-y-2" id="feedback-explanation"></ul>
+                </div>
+            </div>
+            <button id="next-btn" class="primary-btn w-full mt-6 font-bold py-3 px-6 rounded-lg text-lg hidden">Siguiente</button>
+        </div>
+
+        <div id="results-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-gray-200 mb-4">¡Práctica Completada! 🏆</h2>
+            <p class="text-xl text-gray-400 mb-6">Resultado Final:</p>
+            <div class="bg-gray-700 border-2 border-cyan-500 text-cyan-400 text-5xl font-bold rounded-full w-36 h-36 flex items-center justify-center mx-auto mb-8 shadow-lg" id="score-display">
+            </div>
+            <p id="rank-text" class="text-xl text-cyan-500 font-semibold mb-8"></p>
+            <button id="restart-btn" class="primary-btn w-full font-bold py-3 px-6 rounded-lg text-lg">Reiniciar Práctica</button>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false},
+                ]
+            });
+        });
+
+        // Función para mezclar un array (algoritmo de Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        const quizData = [
+            {
+                question: "<strong>1.</strong> ¿Qué magnitud tiene el momento lineal de un camión de 10,000 kg que viaja con rapidez de 12.0 m/s? <strong>b)</strong> ¿Con qué rapidez tendría que viajar una camioneta de 2000 kg para tener <strong>i)</strong> el mismo momento lineal y <strong>ii)</strong> la misma energía cinética que el camión?",
+                options: [
+                    { text: "a) $120,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>b) i) $60.0 \\, \\text{m}/\\text{s}$<br>b) ii) $26.8 \\, \\text{m}/\\text{s}$", correct: true },
+                    { text: "a) $120,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>b) i) $26.8 \\, \\text{m}/\\text{s}$<br>b) ii) $60.0 \\, \\text{m}/\\text{s}$", correct: false },
+                    { text: "a) $833 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>b) i) $60.0 \\, \\text{m}/\\text{s}$<br>b) ii) $26.8 \\, \\text{m}/\\text{s}$", correct: false },
+                    { text: "a) $1200 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>b) i) $15 \\, \\text{m}/\\text{s}$<br>b) ii) $12.0 \\, \\text{m}/\\text{s}$", correct: false }
+                ],
+                hint: "El momento lineal se calcula con $p = mv$ y la energía cinética con $K = \\frac{1}{2}mv^2$.",
+                solution: [
+                    "<strong>a)</strong> El momento lineal ($p$) se calcula como $p = m \\cdot v$.",
+                    "$p = (10,000 \\, \\text{kg}) \\cdot (12.0 \\, \\text{m}/\\text{s}) = 120,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$",
+                    "<strong>b) i)</strong> Para el mismo momento lineal, se usa $v = p/m$.",
+                    "$v = \\frac{120,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}}{2000 \\, \\text{kg}} = 60.0 \\, \\text{m}/\\text{s}$",
+                    "<strong>b) ii)</strong> Para la misma energía cinética, primero calculamos la $K$ del camión: $K_{camion} = \\frac{1}{2}m_c v_c^2 = \\frac{1}{2}(10000)(12.0)^2 = 720,000 \\, \\text{J}$. Luego, despejamos la velocidad de la camioneta: $v_{camioneta} = \\sqrt{2K/m} = \\sqrt{\\frac{2(720000)}{2000}} \\approx 26.8 \\, \\text{m}/\\text{s}$"
+                ]
+            },
+            {
+                question: "<strong>2.</strong> En una competencia varonil de pista y campo, la bala tiene una masa de 7.30 kg y se lanza con una rapidez de 15.0 m/s a 40.0° por encima de la horizontal. ¿Cuáles son las componentes iniciales horizontal y vertical del momento lineal de esa bala?",
+                options: [
+                    { text: "Horizontal ($p_x$): $109.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>Vertical ($p_y$): $109.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$", correct: false },
+                    { text: "Horizontal ($p_x$): $83.9 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>Vertical ($p_y$): $70.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$", correct: true },
+                    { text: "Horizontal ($p_x$): $70.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>Vertical ($p_y$): $83.9 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$", correct: false },
+                    { text: "Horizontal ($p_x$): $15.0 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$<br>Vertical ($p_y$): $7.3 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$", correct: false }
+                ],
+                hint: "Calcula el momento lineal total y luego usa trigonometría con el ángulo para encontrar las componentes.",
+                solution: [
+                    "El momento lineal total es $p = m \\cdot v = (7.30 \\, \\text{kg})(15.0 \\, \\text{m}/\\text{s}) = 109.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$.",
+                    "Las componentes se calculan con trigonometría:",
+                    "Horizontal ($p_x$): $p_x = p \\cdot \\cos(\\theta) = (109.5) \\cos(40.0^\\circ) \\approx 83.9 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$",
+                    "Vertical ($p_y$): $p_y = p \\cdot \\sin(\\theta) = (109.5) \\sin(40.0^\\circ) \\approx 70.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$"
+                ]
+            },
+            {
+                question: "<strong>3.</strong> Un cardenal de 0.040 kg y una pelota de béisbol de 0.145 kg tienen la misma energía cinética. <strong>a)</strong> ¿Cuál tiene mayor magnitud de momento lineal? <strong>b)</strong> Un hombre de 700 N y una mujer de 450 N tienen el mismo momento lineal. ¿Quién tiene mayor energía cinética?",
+                options: [
+                    { text: "a) Cardenal<br>b) Hombre", correct: false },
+                    { text: "a) Cardenal<br>b) Mujer", correct: false },
+                    { text: "a) Pelota de béisbol<br>b) Hombre", correct: false },
+                    { text: "a) Pelota de béisbol<br>b) Mujer", correct: true }
+                ],
+                hint: "Usa las relaciones $K = p^2/2m$ y $p = \\sqrt{2mK}$ para comparar los momentos y las energías cinéticas.",
+                solution: [
+                    "<strong>a)</strong> La relación entre momento lineal y energía cinética es $p = \\sqrt{2mK}$. Como la energía cinética ($K$) es la misma, el momento lineal es mayor para el objeto con mayor masa. La <strong>pelota de béisbol</strong> tiene mayor masa.",
+                    "<strong>b)</strong> La relación es $K = p^2/2m$. Con el mismo momento lineal ($p$), la energía cinética es mayor para la persona con menor masa. La <strong>mujer</strong> tiene menor peso ($450 \\, \\text{N}$) y, por lo tanto, menor masa."
+                ]
+            },
+            {
+                question: "<strong>4.</strong> Dos vehículos se aproximan a una intersección. Uno es una camioneta pickup de 2500 kg que viaja a 14.0 m/s con dirección este-oeste (la dirección $-x$), y el otro es un automóvil sedán de 1500 kg que va de sur a norte (la dirección $+y$) a 23.0 m/s. <strong>a)</strong> Determine las componentes $x$ y $y$ del momento lineal neto de este sistema. <strong>b)</strong> ¿Cuáles son la magnitud y dirección del momento lineal neto?",
+                options: [
+                    { text: "a) $p_x = -35000, p_y = 34500$<br>b) Magnitud: $49150$, Dirección: $44.5^{\\circ}$ al NO", correct: true },
+                    { text: "a) $p_x = 35000, p_y = 34500$<br>b) Magnitud: $49150$, Dirección: $44.5^{\\circ}$ al NE", correct: false },
+                    { text: "a) $p_x = -35000, p_y = 34500$<br>b) Magnitud: $49150$, Dirección: $135.5^{\\circ}$ al NO", correct: false },
+                    { text: "a) $p_x = -14.0, p_y = 23.0$<br>b) Magnitud: $26.9$, Dirección: $58.6^{\\circ}$ al NO", correct: false }
+                ],
+                hint: "El momento lineal es un vector. Calcula las componentes de cada vehículo por separado y luego súmalas para obtener el momento lineal neto.",
+                solution: [
+                    "<strong>a)</strong> Calculamos las componentes del momento lineal de cada vehículo:",
+                    "Para la camioneta (solo componente x): $p_x = m_{cam} v_x = (2500 \\, \\text{kg})(-14.0 \\, \\text{m}/\\text{s}) = -35,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$.",
+                    "Para el sedán (solo componente y): $p_y = m_{sed} v_y = (1500 \\, \\text{kg})(23.0 \\, \\text{m}/\\text{s}) = 34,500 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$.",
+                    "Las componentes del momento lineal neto son $p_{neto,x} = -35,000 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$ y $p_{neto,y} = 34,500 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$.",
+                    "<strong>b)</strong> Calculamos la magnitud y la dirección del momento lineal neto:",
+                    "Magnitud: $p_{neto} = \\sqrt{p_{neto,x}^2 + p_{neto,y}^2} = \\sqrt{(-35000)^2 + (34500)^2} \\approx 49,150 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$",
+                    "Dirección: $\\theta = \\arctan\\left(\\frac{|p_{neto,y}|}{|p_{neto,x}|}\\right) = \\arctan\\left(\\frac{34500}{35000}\\right) \\approx 44.5^\\circ$. Como la componente $x$ es negativa y la $y$ es positiva, la dirección es al noroeste (NO)."
+                ]
+            },
+            {
+                question: "<strong>5.</strong> Un defensor de línea de fútbol americano de 110 kg corre hacia la derecha a 2.75 m/s, mientras otro defensor de 125 kg corre directamente hacia el primero a 2.60 m/s. <strong>a)</strong> ¿Cuáles son la magnitud y dirección del momento lineal neto de estos dos deportistas, y <strong>b)</strong> su energía cinética total?",
+                options: [
+                    { text: "a) Magnitud: $22.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, Dirección: Izquierda<br>b) $838.4 \\, \\text{J}$", correct: true },
+                    { text: "a) Magnitud: $627.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, Dirección: Izquierda<br>b) $838.4 \\, \\text{J}$", correct: false },
+                    { text: "a) Magnitud: $22.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, Dirección: Derecha<br>b) $422.5 \\, \\text{J}$", correct: false },
+                    { text: "a) Magnitud: $22.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, Dirección: Izquierda<br>b) $210.0 \\, \\text{J}$", correct: false }
+                ],
+                hint: "Define la dirección 'derecha' como positiva y 'izquierda' como negativa. El momento lineal es un vector, la energía cinética es un escalar.",
+                solution: [
+                    "<strong>a)</strong> Momento lineal neto ($p_{neto}$):",
+                    "Momento del defensor 1: $p_1 = m_1 v_1 = (110 \\, \\text{kg})(2.75 \\, \\text{m}/\\text{s}) = 302.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$",
+                    "Momento del defensor 2: $p_2 = m_2 v_2 = (125 \\, \\text{kg})(-2.60 \\, \\text{m}/\\text{s}) = -325.0 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$",
+                    "$p_{neto} = p_1 + p_2 = 302.5 - 325.0 = -22.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$. La magnitud es $22.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$ y la dirección es a la izquierda.",
+                    "<strong>b)</strong> Energía cinética total ($K_{total}$):",
+                    "$K_{total} = \\frac{1}{2}m_1v_1^2 + \\frac{1}{2}m_2v_2^2$",
+                    "$K_{total} = \\frac{1}{2}(110)(2.75)^2 + \\frac{1}{2}(125)(2.60)^2 = 415.9 \\, \\text{J} + 422.5 \\, \\text{J} = 838.4 \\, \\text{J}$"
+                ]
+            },
+            {
+                question: "<strong>6.</strong> La masa de una pelota de tenis reglamentaria es de 57 g. Se realizó un servicio con una rapidez de 73.14 m/s. Si el oponente devolvió el servicio con una rapidez de 55 m/s, ¿cuál fue la magnitud del impulso ejercido sobre la pelota y la magnitud de la fuerza media si el contacto duró 30.0 ms?",
+                options: [
+                    { text: "Impulso: $7.30 \\, \\text{N} \\cdot \\text{s}$<br>Fuerza: $243.5 \\, \\text{N}$", correct: true },
+                    { text: "Impulso: $1.03 \\, \\text{N} \\cdot \\text{s}$<br>Fuerza: $34.3 \\, \\text{N}$", correct: false },
+                    { text: "Impulso: $15.5 \\, \\text{N} \\cdot \\text{s}$<br>Fuerza: $516.7 \\, \\text{N}$", correct: false },
+                    { text: "Impulso: $4.17 \\, \\text{N} \\cdot \\text{s}$<br>Fuerza: $139.0 \\, \\text{N}$", correct: false }
+                ],
+                hint: "El impulso es igual al cambio en el momento lineal: $J = \\Delta p = m(v_f - v_i)$. La fuerza media es $F = J/\\Delta t$. Define la dirección del servicio como positiva.",
+                solution: [
+                    "<strong>Paso 1: Convertir unidades.</strong>",
+                    "Masa: $m = 57 \\, \\text{g} = 0.057 \\, \\text{kg}$.",
+                    "Tiempo de contacto: $\\Delta t = 30.0 \\, \\text{ms} = 0.030 \\, \\text{s}$.",
+                    "Velocidad inicial: $v_i = +73.14 \\, \\text{m}/\\text{s}$.",
+                    "Velocidad final (en dirección opuesta): $v_f = -55.0 \\, \\text{m}/\\text{s}$.",
+                    "<strong>Paso 2: Calcular el impulso ($J$).</strong>",
+                    "$J = \\Delta p = m(v_f - v_i) = (0.057 \\, \\text{kg})(-55.0 - 73.14) \\, \\text{m}/\\text{s} = (0.057)(-128.14) \\approx -7.304 \\, \\text{N} \\cdot \\text{s}$",
+                    "La magnitud del impulso es $|-7.304| = 7.30 \\, \\text{N} \\cdot \\text{s}$ (redondeando).",
+                    "<strong>Paso 3: Calcular la fuerza media ($F_{media}$).</strong>",
+                    "$F_{media} = \\frac{J}{\\Delta t} = \\frac{-7.304 \\, \\text{N} \\cdot \\text{s}}{0.030 \\, \\text{s}} \\approx -243.5 \\, \\text{N}$",
+                    "La magnitud de la fuerza media es $|-243.5| = 243.5 \\, \\text{N}$."
+                ]
+            },
+            {
+                question: "<strong>7.</strong> Una pelota de béisbol tiene masa de 0.145 kg. <strong>a)</strong> Si se lanza con una velocidad de 45.0 m/s y se batea, su velocidad es de 55.0 m/s en la dirección opuesta, determine la magnitud del cambio de momento lineal de la pelota y el impulso aplicado a ella con el bate. <strong>b)</strong> Si la pelota está en contacto con el bate durante 2.00 ms, encuentre la magnitud de la fuerza media aplicada por el bate.",
+                options: [
+                    { text: "a) $\\Delta p = 1.45 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, $J = 1.45 \\, \\text{N} \\cdot \\text{s}$<br>b) $F_{media} = 725 \\, \\text{N}$", correct: false },
+                    { text: "a) $\\Delta p = 14.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, $J = 14.5 \\, \\text{N} \\cdot \\text{s}$<br>b) $F_{media} = 7250 \\, \\text{N}$", correct: true },
+                    { text: "a) $\\Delta p = 14.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, $J = 14.5 \\, \\text{N} \\cdot \\text{s}$<br>b) $F_{media} = 3250 \\, \\text{N}$", correct: false },
+                    { text: "a) $\\Delta p = 8.0 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$, $J = 8.0 \\, \\text{N} \\cdot \\text{s}$<br>b) $F_{media} = 4000 \\, \\text{N}$", correct: false }
+                ],
+                hint: "Usa el teorema del impulso y el momento lineal: $J = \\Delta p = m(v_f - v_i)$. Asegúrate de que las velocidades en direcciones opuestas tengan signos opuestos.",
+                solution: [
+                    "<strong>a)</strong> Momento lineal y impulso:",
+                    "Masa: $m = 0.145 \\, \\text{kg}$. Velocidad inicial: $v_i = +45.0 \\, \\text{m}/\\text{s}$. Velocidad final: $v_f = -55.0 \\, \\text{m}/\\text{s}$.",
+                    "$\\Delta p = m(v_f - v_i) = (0.145)(-55.0 - 45.0) = (0.145)(-100.0) = -14.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$.",
+                    "La magnitud del cambio de momento lineal es $14.5 \\, \\text{kg} \\cdot \\text{m}/\\text{s}$. El impulso es igual a este cambio, por lo que $J = 14.5 \\, \\text{N} \\cdot \\text{s}$.",
+                    "<strong>b)</strong> Fuerza media:",
+                    "Tiempo de contacto: $\\Delta t = 2.00 \\, \\text{ms} = 0.002 \\, \\text{s}$.",
+                    "$F_{media} = \\frac{|J|}{\\Delta t} = \\frac{14.5 \\, \\text{N} \\cdot \\text{s}}{0.002 \\, \\text{s}} = 7250 \\, \\text{N}$."
+                ]
+            },
+            {
+                question: "<strong>8.</strong> Un disco de hockey de 0.160 kg se mueve en una superficie horizontal cubierta de hielo y sin fricción. En $t = 0$, el disco se mueve hacia la derecha a 3.00 m/s. <strong>a)</strong> Calcule la velocidad (magnitud y dirección) del disco después de que se aplica una fuerza de 25.0 N hacia la derecha durante 0.050 s. <strong>b)</strong> Si, en lugar de ello, se aplica una fuerza de 12.0 N dirigida a la izquierda, entre $t = 0$ y $t = 0.050$ s, ¿cuál es la velocidad final del disco?",
+                options: [
+                    { text: "a) $10.8 \\, \\text{m}/\\text{s}$, a la derecha<br>b) $-0.75 \\, \\text{m}/\\text{s}$, a la izquierda", correct: true },
+                    { text: "a) $7.81 \\, \\text{m}/\\text{s}$, a la derecha<br>b) $2.5 \\, \\text{m}/\\text{s}$, a la derecha", correct: false },
+                    { text: "a) $7.81 \\, \\text{m}/\\text{s}$, a la derecha<br>b) $3.75 \\, \\text{m}/\\text{s}$, a la derecha", correct: false },
+                    { text: "a) $10.8 \\, \\text{m}/\\text{s}$, a la derecha<br>b) $0.75 \\, \\text{m}/\\text{s}$, a la derecha", correct: false }
+                ],
+                hint: "Usa el teorema del impulso y el momento lineal: $J = \\Delta p$, donde $J = F \\Delta t$ y $\\Delta p = m(v_f - v_i)$.",
+                solution: [
+                    "<strong>a) Fuerza a la derecha (+):</strong>",
+                    "Impulso: $J = F \\Delta t = (25.0 \\, \\text{N})(0.050 \\, \\text{s}) = 1.25 \\, \\text{N} \\cdot \\text{s}$.",
+                    "$\\Delta p = m(v_f - v_i) \\implies v_f = v_i + \\frac{J}{m} = 3.00 + \\frac{1.25}{0.160} = 3.00 + 7.81 = 10.81 \\, \\text{m}/\\text{s}$. Dirección: a la derecha.",
+                    "<strong>b) Fuerza a la izquierda (-):</strong>",
+                    "Impulso: $J = F \\Delta t = (-12.0 \\, \\text{N})(0.050 \\, \\text{s}) = -0.60 \\, \\text{N} \\cdot \\text{s}$.",
+                    "$v_f = v_i + \\frac{J}{m} = 3.00 + \\frac{-0.60}{0.160} = 3.00 - 3.75 = -0.75 \\, \\text{m}/\\text{s}$. Dirección: a la izquierda."
+                ]
+            },
+            {
+                question: "<strong>9.</strong> Una pelota de tenis que pesa $0.560 \\, N$ tiene una velocidad inicial de $(20.0 \\, \\text{m}/\\text{s})\\hat{i} - (4.0 \\, \\text{m}/\\text{s})\\hat{j}$. Un raquetazo aplica una fuerza neta constante de $(-380 \\, N)\\hat{i} + (110 \\, N)\\hat{j}$ durante $3.00 \\, \\text{ms}$. <strong>a)</strong> ¿Cuáles son las componentes del impulso aplicado a la pelota? <strong>b)</strong> ¿Cuáles son las componentes de la velocidad final de la pelota?",
+                options: [
+                    { text: "a) $J = (-1.14 \\, N\\cdot s)\\hat{i} + (0.33 \\, N\\cdot s)\\hat{j}$<br>b) $v_f = (0.04 \\, m/s)\\hat{i} + (1.78 \\, m/s)\\hat{j}$", correct: true },
+                    { text: "a) $J = (-1.14 \\, N\\cdot s)\\hat{i} + (0.33 \\, N\\cdot s)\\hat{j}$<br>b) $v_f = (20.0 \\, m/s)\\hat{i} - (4.0 \\, m/s)\\hat{j}$", correct: false },
+                    { text: "a) $J = (-380 \\, N\\cdot s)\\hat{i} + (110 \\, N\\cdot s)\\hat{j}$<br>b) $v_f = (-6640 \\, m/s)\\hat{i} + (1922 \\, m/s)\\hat{j}$", correct: false },
+                    { text: "a) $J = (-1.14 \\, N\\cdot s)\\hat{i} + (0.33 \\, N\\cdot s)\\hat{j}$<br>b) $v_f = (-19.96 \\, m/s)\\hat{i} + (5.78 \\, m/s)\\hat{j}$", correct: false }
+                ],
+                hint: "El impulso y el momento lineal son vectores. El impulso es $J = F \\Delta t$. La velocidad final se calcula con $v_f = v_i + \\frac{J}{m}$.",
+                solution: [
+                    "<strong>a) Componentes del impulso ($J$):</strong>",
+                    "El impulso es $J = F \\Delta t$. La fuerza es un vector: $F = (-380 \\, N)\\hat{i} + (110 \\, N)\\hat{j}$. El tiempo es $\\Delta t = 3.00 \\, \\text{ms} = 0.003 \\, \\text{s}$.",
+                    "$J = (-380 \\, N)(0.003 \\, \\text{s})\\hat{i} + (110 \\, N)(0.003 \\, \\text{s})\\hat{j} = (-1.14 \\, N\\cdot s)\\hat{i} + (0.33 \\, N\\cdot s)\\hat{j}$",
+                    "<strong>b) Componentes de la velocidad final ($v_f$):</strong>",
+                    "Primero, se necesita la masa de la pelota. El peso es $W = mg$, por lo que $m = W/g = 0.560 \\, N / 9.8 \\, m/s^2 \\approx 0.0571 \\, kg$.",
+                    "El cambio en el momento lineal es $\\Delta p = J$. También $\\Delta p = m(v_f - v_i)$, por lo que $v_f = v_i + \\frac{J}{m}$.",
+                    "$v_{f,x} = v_{i,x} + \\frac{J_x}{m} = 20.0 + \\frac{-1.14}{0.0571} \\approx 20.0 - 19.96 = 0.04 \\, m/s$.",
+                    "$v_{f,y} = v_{i,y} + \\frac{J_y}{m} = -4.0 + \\frac{0.33}{0.0571} \\approx -4.0 + 5.78 = 1.78 \\, m/s$.",
+                    "La velocidad final es $\\vec{v}_f = (0.04 \\, m/s)\\hat{i} + (1.78 \\, m/s)\\hat{j}$"
+                ]
+            },
+            {
+                question: "<strong>10.</strong> Una pelota de croquet de 0.50 kg se mueve sobre una superficie lisa con una velocidad de $2.0 \\, \\text{m/s}$ en la dirección $+x$. Un mazo le aplica un impulso de $\\vec{J} = (1.5 \\, \\text{N}\\cdot\\text{s})\\hat{i} + (2.0 \\, \\text{N}\\cdot\\text{s})\\hat{j}$. ¿Cuál es la velocidad final de la pelota?",
+                options: [
+                    { text: "$\\vec{v}_f = (5.0 \\, \\text{m/s})\\hat{i} + (4.0 \\, \\text{m/s})\\hat{j}$", correct: true },
+                    { text: "$\\vec{v}_f = (3.0 \\, \\text{m/s})\\hat{i} + (4.0 \\, \\text{m/s})\\hat{j}$", correct: false },
+                    { text: "$\\vec{v}_f = (2.0 \\, \\text{m/s})\\hat{i} + (2.0 \\, \\text{m/s})\\hat{j}$", correct: false },
+                    { text: "$\\vec{v}_f = (6.4 \\, \\text{m/s})$ en una dirección de $53.1^\\circ$", correct: false }
+                ],
+                hint: "Usa el teorema del impulso-momento en forma vectorial: $\\vec{J} = m(\\vec{v}_f - \\vec{v}_i)$. Despeja $\\vec{v}_f$.",
+                solution: [
+                    "El teorema impulso-momento en forma vectorial es $\\vec{J} = m(\\vec{v}_f - \\vec{v}_i)$, que se puede reescribir como $\\vec{v}_f = \\vec{v}_i + \\frac{\\vec{J}}{m}$.",
+                    "La velocidad inicial es $\\vec{v}_i = (2.0 \\, \\text{m/s})\\hat{i} + (0 \\, \\text{m/s})\\hat{j}$.",
+                    "Calculamos las componentes de la velocidad final por separado:",
+                    "$v_{f,x} = v_{i,x} + \\frac{J_x}{m} = 2.0 \\, \\text{m/s} + \\frac{1.5 \\, \\text{N}\\cdot\\text{s}}{0.50 \\, \\text{kg}} = 2.0 + 3.0 = 5.0 \\, \\text{m/s}$.",
+                    "$v_{f,y} = v_{i,y} + \\frac{J_y}{m} = 0 \\, \\text{m/s} + \\frac{2.0 \\, \\text{N}\\cdot\\text{s}}{0.50 \\, \\text{kg}} = 0 + 4.0 = 4.0 \\, \\text{m/s}$.",
+                    "Por lo tanto, la velocidad final es $\\vec{v}_f = (5.0 \\, \\text{m/s})\\hat{i} + (4.0 \\, \\text{m/s})\\hat{j}$."
+                ]
+            },
+            {
+                question: "<strong>11.</strong> Un proyectil de 0.50 kg es lanzado desde el suelo con una velocidad inicial de 20.0 m/s a un ángulo de 30.0° sobre la horizontal. En el punto más alto de su trayectoria, recibe un impulso horizontal de $\\vec{J} = (-5.0 \\, \\text{N}\\cdot\\text{s})\\hat{i}$. ¿Cuál es la distancia horizontal total que recorre el proyectil? (Asuma $g = 9.8 \\, \\text{m/s}^2$)",
+                options: [
+                    { text: "$25.1 \\, \\text{m}$", correct: true },
+                    { text: "$35.3 \\, \\text{m}$", correct: false },
+                    { text: "$45.5 \\, \\text{m}$", correct: false },
+                    { text: "$17.7 \\, \\text{m}$", correct: false }
+                ],
+                hint: "El problema tiene dos partes. Primero, calcula el tiempo y la distancia para llegar al punto más alto. Luego, usa el impulso para encontrar la nueva velocidad horizontal y calcula la distancia recorrida durante la caída.",
+                solution: [
+                    "<strong>Paso 1: Analizar el movimiento hasta el punto más alto.</strong>",
+                    "Componentes de la velocidad inicial: $v_{ix} = 20.0 \\cos(30^{\\circ}) \\approx 17.32 \\, \\text{m/s}$; $v_{iy} = 20.0 \\sin(30^{\\circ}) = 10.0 \\, \\text{m/s}$.",
+                    "Tiempo para alcanzar la altura máxima (cuando $v_y=0$): $t_{pico} = v_{iy}/g = 10.0 / 9.8 \\approx 1.02 \\, \\text{s}$.",
+                    "Distancia horizontal hasta el pico: $x_{pico} = v_{ix} \\cdot t_{pico} = 17.32 \\times 1.02 \\approx 17.67 \\, \\text{m}$.",
+                    "<strong>Paso 2: Aplicar el impulso en el punto más alto.</strong>",
+                    "En el pico, la velocidad es solo horizontal: $\\vec{v}_{antes} = (17.32 \\, \\text{m/s})\\hat{i}$.",
+                    "Usamos $\\vec{J} = m(\\vec{v}_{despues} - \\vec{v}_{antes})$ para encontrar la nueva velocidad: $\\vec{v}_{despues} = \\vec{v}_{antes} + \\vec{J}/m$.",
+                    "$\\vec{v}_{despues} = (17.32\\hat{i}) + (-5.0\\hat{i})/0.50 = (17.32 - 10.0)\\hat{i} = (7.32 \\, \\text{m/s})\\hat{i}$. Esta es la nueva velocidad horizontal, $v'_{x}$.",
+                    "<strong>Paso 3: Analizar el movimiento de caída.</strong>",
+                    "El tiempo de caída desde la altura máxima es igual al tiempo de subida: $t_{caida} = t_{pico} \\approx 1.02 \\, \\text{s}$.",
+                    "Distancia horizontal durante la caída: $x_{caida} = v'_{x} \\cdot t_{caida} = 7.32 \\times 1.02 \\approx 7.47 \\, \\text{m}$.",
+                    "<strong>Paso 4: Calcular la distancia total.</strong>",
+                    "Distancia total: $R = x_{pico} + x_{caida} = 17.67 \\, \\text{m} + 7.47 \\, \\text{m} \\approx 25.1 \\, \\text{m}$."
+                ]
+            }
+        ];
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const scoreDisplay = document.getElementById('score-display');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintText = document.getElementById('hint-text');
+        const progressBar = document.getElementById('progress-bar');
+        const questionContent = document.getElementById('question-content');
+        const rankText = document.getElementById('rank-text');
+
+        // Quiz Logic
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function renderMath() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                    ]
+                });
+            }
+        }
+
+        function switchScreen(hide, show) {
+            hide.classList.add('fade-out');
+            setTimeout(() => {
+                hide.classList.add('hidden');
+                hide.classList.remove('fade-out');
+                show.classList.remove('hidden');
+                show.classList.add('fade-in');
+            }, 300);
+        }
+
+        function startQuiz() {
+            switchScreen(startScreen, questionScreen);
+            currentQuestionIndex = 0;
+            score = 0;
+            loadQuestion();
+        }
+        
+        function loadQuestion() {
+            questionContent.classList.remove('fade-in');
+            questionContent.style.opacity = 0;
+
+            setTimeout(() => {
+                feedbackContainer.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                hintText.classList.add('hidden');
+                hintBtn.style.display = 'block';
+
+                const progress = ((currentQuestionIndex) / quizData.length) * 100;
+                progressBar.style.width = `${progress}%`;
+
+                const currentQuestion = quizData[currentQuestionIndex];
+                questionCounter.textContent = `PROBLEMA ${currentQuestionIndex + 1} DE ${quizData.length}`;
+                questionText.innerHTML = currentQuestion.question;
+                hintText.innerHTML = currentQuestion.hint;
+
+                optionsContainer.innerHTML = '';
+                
+                // Mezcla las opciones antes de mostrarlas
+                const shuffledOptions = [...currentQuestion.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(option => {
+                    const button = document.createElement('button');
+                    button.innerHTML = option.text;
+                    button.classList.add('option-btn', 'w-full', 'p-4', 'border-2', 'rounded-lg', 'text-left', 'font-medium');
+                    button.dataset.isCorrect = option.correct ? 'true' : 'false';
+                    button.onclick = () => selectAnswer(button, option);
+                    optionsContainer.appendChild(button);
+                });
+
+                questionContent.style.opacity = 1;
+                questionContent.classList.add('fade-in');
+                renderMath();
+            }, 300);
+        }
+
+        function selectAnswer(button, selectedOption) {
+            const optionButtons = optionsContainer.querySelectorAll('.option-btn');
+            optionButtons.forEach(btn => btn.disabled = true);
+            hintBtn.style.display = 'none';
+
+            const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            feedbackContainer.classList.remove('hidden');
+            feedbackContainer.classList.add('fade-in');
+
+            const correctOption = quizData[currentQuestionIndex].options.find(opt => opt.correct);
+            const solutionSteps = quizData[currentQuestionIndex].solution;
+
+            feedbackExplanation.innerHTML = solutionSteps.map(step => `<li>${step}</li>`).join('');
+
+            const iconCorrect = '✅';
+            const iconIncorrect = '❌';
+
+            if (selectedOption.correct) {
+                score++;
+                button.classList.add('correct');
+                feedbackContainer.className = 'p-4 rounded-lg mt-4 text-sm border-l-4 border-green-500 bg-green-900 bg-opacity-50 text-gray-200 fade-in';
+                feedbackTitle.innerHTML = `<span class="mr-2">${iconCorrect}</span> <span>¡Correcto!</span>`;
+                feedbackTitle.className = 'font-bold text-lg mb-3 flex items-center text-green-400';
+            } else {
+                button.classList.add('incorrect');
+                feedbackContainer.className = 'p-4 rounded-lg mt-4 text-sm border-l-4 border-red-500 bg-red-900 bg-opacity-50 text-gray-200 fade-in';
+                feedbackTitle.innerHTML = `<span class="mr-2">${iconIncorrect}</span> <span>Incorrecto.</span>`;
+                feedbackTitle.className = 'font-bold text-lg mb-3 flex items-center text-red-400';
+
+                // Buscar y resaltar el botón correcto
+                optionButtons.forEach(btn => {
+                    if (btn.dataset.isCorrect === 'true') {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            renderMath();
+
+            nextBtn.classList.remove('hidden');
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.textContent = 'Ver Informe Final';
+            } else {
+                nextBtn.textContent = 'Siguiente Problema';
+            }
+        }
+
+        function showNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            switchScreen(questionScreen, resultsScreen);
+
+            scoreDisplay.textContent = `${score}/${quizData.length}`;
+
+            const percentage = (score / quizData.length) * 100;
+            let rank = "Aprendiz de Física";
+            if (percentage >= 75) rank = "Físico Competente";
+            if (percentage == 100) rank = "Maestro del Momento Lineal";
+            rankText.textContent = `RANGO OBTENIDO: ${rank}`;
+        }
+
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', showNextQuestion);
+        restartBtn.addEventListener('click', () => switchScreen(resultsScreen, startScreen));
+        hintBtn.addEventListener('click', () => {
+            hintText.classList.remove('hidden');
+            hintText.classList.add('fade-in');
+            hintBtn.style.display = 'none';
+            renderMath();
+        });
+
+    </script>
+</body>
+</html>
